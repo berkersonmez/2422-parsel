@@ -1515,6 +1515,7 @@ canvas.addEventListener("keydown", event=>{
 });
 const assignmentsDefaults=Array(12).fill("");
 const assignmentKey="bayramoglu2422-paylasim-v1";
+const assignmentVersion=2;
 const assignmentForm=document.getElementById("assignment-form");
 const sharingTitle=document.getElementById("sharing-title");
 const editSharingLink=document.getElementById("edit-sharing");
@@ -1565,7 +1566,8 @@ function decodeAssignments(raw){
   if(raw==null) return null;
   try{
     const saved=JSON.parse(raw);
-    const list=Array.isArray(saved)?saved:saved?.assignments;
+    if(saved?.version!==assignmentVersion) return null;
+    const list=saved.assignments;
     const validName=name=>typeof name==="string"&&name.length<=64;
     if(!Array.isArray(list)||list.length!==assignmentsDefaults.length||!list.every(validName)) return null;
     const assignments=list.map(name=>name.trim());
@@ -1578,24 +1580,27 @@ function decodeAssignments(raw){
   return null;
 }
 function loadAssignments(){
+  let local=null, cookie=null;
   try{
-    const local=decodeAssignments(localStorage.getItem(assignmentKey));
-    if(local) return local;
+    const raw=localStorage.getItem(assignmentKey);
+    local=decodeAssignments(raw);
+    if(raw!==null&&!local) localStorage.removeItem(assignmentKey);
   }catch{}
   try{
     const prefix=assignmentKey+"=";
     const item=document.cookie.split(";").map(value=>value.trim()).find(value=>value.startsWith(prefix));
     if(item){
-      const cookie=decodeAssignments(decodeURIComponent(item.slice(prefix.length)));
-      if(cookie) return cookie;
+      try{cookie=decodeAssignments(decodeURIComponent(item.slice(prefix.length)));}catch{}
+      if(!cookie) document.cookie=prefix+"; Max-Age=0; SameSite=Lax; Path=/";
     }
   }catch{}
+  if(local||cookie) return local||cookie;
   const assignments=assignmentsDefaults.slice();
   return {assignments,ownerOrder:distinctOwners(assignments)};
 }
 let {assignments,ownerOrder}=loadAssignments();
 function persistAssignments(){
-  const data=JSON.stringify({assignments,ownerOrder});
+  const data=JSON.stringify({assignments,ownerOrder,version:assignmentVersion});
   try{
     localStorage.setItem(assignmentKey,data);
     if(localStorage.getItem(assignmentKey)===data) return "Paylaşım bu tarayıcıda kaydedildi.";
