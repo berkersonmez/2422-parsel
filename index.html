@@ -192,7 +192,8 @@ footer p { margin:4px 0; }
   font-size:clamp(.76rem,1.6vw,.95rem); font-weight:650;
   field-sizing:content; resize:none; overflow-wrap:anywhere;
 }
-.sharing-view[data-editing="true"] .owner-line { display:none; }
+.sharing-view[data-editing="true"] .owner-line,
+.sharing-view[data-editing="true"] .sharing-disclaimer { display:none; }
 .sharing-view[data-editing="true"] .assignment-name { display:block; }
 @media(pointer:coarse) {
   .assignment-name { min-height:30px; font-size:16px; }
@@ -338,7 +339,10 @@ footer p { margin:4px 0; }
     <section class="sharing-view" id="sharing-view" aria-labelledby="sharing-title" hidden>
       <div class="sharing-layout">
         <div class="sharing-heading">
-          <h2 id="sharing-title" tabindex="-1">Bağımsız bölüm paylaşımı</h2>
+          <div>
+            <h2 id="sharing-title" tabindex="-1">Bağımsız bölüm paylaşımı</h2>
+            <p class="sharing-disclaimer">Bu dağılım varsayımsaldır ve resmî ya da kesin bir belge niteliği taşımaz.</p>
+          </div>
           <a class="share-action" id="edit-sharing" href="#duzenle">Paylaşımı düzenle</a>
         </div>
         <p id="assignment-hint" hidden>İsimleri dairelerin içinde düzenleyin. Boş bıraktığınız daireler “Belirtilmemiş” olarak görünür.</p>
