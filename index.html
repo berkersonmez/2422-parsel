@@ -269,6 +269,7 @@ footer p { margin:4px 0; }
   display:flex; flex-wrap:wrap; align-items:center; gap:13px;
   width:min(100%,525px); margin:17px auto 0;
 }
+.assignment-reset { border-color:var(--line); color:var(--accent); font-size:.88rem; font-weight:650; }
 @media(max-width:460px) {
   .silhouette { --floor-column:20; }
 }
@@ -340,7 +341,7 @@ footer p { margin:4px 0; }
           <h2 id="sharing-title" tabindex="-1">Bağımsız bölüm paylaşımı</h2>
           <a class="share-action" id="edit-sharing" href="#duzenle">Paylaşımı düzenle</a>
         </div>
-        <p id="assignment-hint" hidden>İsimleri dairelerin içinde düzenleyin. Boş bıraktığınız daireler “Belirtilmedi” olarak görünür.</p>
+        <p id="assignment-hint" hidden>İsimleri dairelerin içinde düzenleyin. Boş bıraktığınız daireler “Belirtilmemiş” olarak görünür.</p>
         <form id="assignment-form">
           <div class="silhouette">
             <div class="silhouette-streets">
@@ -362,6 +363,7 @@ footer p { margin:4px 0; }
           </div>
           <div class="assignment-actions" id="assignment-actions" hidden>
             <button class="share-action" type="submit">Kaydet</button>
+            <button class="assignment-reset" id="reset-assignments" type="button">Sıfırla</button>
             <a href="#paylasim">İptal</a>
           </div>
         </form>
@@ -1511,8 +1513,7 @@ canvas.addEventListener("keydown", event=>{
   state.planTop=false;
   updateControls();schedule();
 });
-const assignmentsDefaults=["Müteahhit","Müteahhit","Sönmez","Bayramoğlu","Şentürk","Bayramoğlu",
-  "Şentürk","Bayramoğlu","Müteahhit","Sönmez","Müteahhit","Müteahhit"];
+const assignmentsDefaults=Array(12).fill("");
 const assignmentKey="bayramoglu2422-paylasim-v1";
 const assignmentForm=document.getElementById("assignment-form");
 const sharingTitle=document.getElementById("sharing-title");
@@ -1541,7 +1542,7 @@ const assignmentTiles=[...sharingView.querySelectorAll("[data-unit]")].map(cell=
   input.className="assignment-name";
   input.name="unit-"+number;
   input.maxLength=64;
-  input.placeholder="Belirtilmedi";
+  input.placeholder="Belirtilmemiş";
   input.setAttribute("aria-label","No "+number+" daire sahibi");
   name.before(line);
   line.append(name," ",cycle);
@@ -1607,7 +1608,7 @@ function persistAssignments(){
   return "Paylaşım güncellendi. Tarayıcı kaydetmeye izin vermediği için değişiklikler sayfa kapanana kadar geçerli.";
 }
 function shownOwner(number){
-  return assignments[number-1]||"Belirtilmedi";
+  return assignments[number-1]||"Belirtilmemiş";
 }
 function ownerStyles(owners){
   const styles=new Map();
@@ -1659,18 +1660,24 @@ function readAssignmentForm(){
   return assignments.map((_,index)=>String(form.get("unit-"+(index+1))??"").replace(/\r?\n/g," ").trim().slice(0,64));
 }
 function draftOwnerOrder(values){
-  if(values.every((owner,index)=>owner===assignments[index])) return ownerOrder;
   const remaining=new Set(values.filter(Boolean));
+  if(remaining.size&&values.every((owner,index)=>owner===assignments[index])) return ownerOrder;
   return [...ownerOrder.filter(owner=>remaining.delete(owner)),...remaining];
 }
 function fillAssignmentEditor(){
   for(const {number,input} of assignmentTiles) input.value=assignments[number-1];
 }
-assignmentForm.addEventListener("input",event=>{
-  if(!event.target.matches(".assignment-name")) return;
+function previewAssignmentColors(){
   const draft=readAssignmentForm();
   const styles=ownerStyles(draftOwnerOrder(draft));
   for(const {cell,number} of assignmentTiles) cell.dataset.ownerStyle=styles.get(draft[number-1])||"pending";
+}
+assignmentForm.addEventListener("input",event=>{
+  if(event.target.matches(".assignment-name")) previewAssignmentColors();
+});
+document.getElementById("reset-assignments").addEventListener("click",()=>{
+  for(const {input} of assignmentTiles) input.value="";
+  previewAssignmentColors();
 });
 assignmentForm.addEventListener("keydown",event=>{
   if(event.key!=="Enter"||event.isComposing||!event.target.matches(".assignment-name")) return;
